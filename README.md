@@ -1,5 +1,7 @@
 # ContextHub
 
+![ContextHub Hero](contexthub_hero.png)
+
 A safe, modern Windows context menu manager. Scan, search, preview, back up, and
 reversibly enable/disable classic (static registry) context menu entries.
 
