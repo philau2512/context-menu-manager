@@ -1,0 +1,15 @@
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\bin\Release\net9.0\ContextHub.Application.deps.json
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\bin\Release\net9.0\ContextHub.Application.dll
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\bin\Release\net9.0\ContextHub.Application.pdb
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\bin\Release\net9.0\ContextHub.Domain.dll
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\bin\Release\net9.0\ContextHub.Domain.pdb
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\obj\Release\net9.0\ContextHub.Application.csproj.AssemblyReference.cache
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\obj\Release\net9.0\ContextHub.Application.GeneratedMSBuildEditorConfig.editorconfig
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\obj\Release\net9.0\ContextHub.Application.AssemblyInfoInputs.cache
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\obj\Release\net9.0\ContextHub.Application.AssemblyInfo.cs
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\obj\Release\net9.0\ContextHub.Application.csproj.CoreCompileInputs.cache
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\obj\Release\net9.0\ContextH.9BFD7B71.Up2Date
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\obj\Release\net9.0\ContextHub.Application.dll
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\obj\Release\net9.0\refint\ContextHub.Application.dll
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\obj\Release\net9.0\ContextHub.Application.pdb
+D:\Admin\Documents\PROJECTS\context-menu-manager\src\ContextHub.Application\obj\Release\net9.0\ref\ContextHub.Application.dll

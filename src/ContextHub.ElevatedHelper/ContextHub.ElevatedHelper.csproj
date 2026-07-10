@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>ContextHub.ElevatedHelper</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ContextHub.Domain\ContextHub.Domain.csproj" />
+    <ProjectReference Include="..\ContextHub.Application\ContextHub.Application.csproj" />
+    <ProjectReference Include="..\ContextHub.Infrastructure\ContextHub.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
