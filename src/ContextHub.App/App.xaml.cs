@@ -48,7 +48,8 @@ public partial class App : Microsoft.UI.Xaml.Application
         var query = new MenuQueryService();
         var planner = new MutationPlanner(clock);
         var backup = new RegistryBackupStore(registry, blobs, clock);
-        var executor = new GatewayMutationExecutor(registry);
+        var directExecutor = new GatewayMutationExecutor(registry);
+        var executor = new WindowsElevatedMutationExecutor(system, directExecutor);
         var toggle = new ToggleMenuItemUseCase(planner, backup, executor, shell, clock);
 
         Dialogs = new DialogService();

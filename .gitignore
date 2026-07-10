@@ -112,3 +112,9 @@ AGENT.md
 CLAUDE.md
 QWEN.md
 .codegraph/
+
+# C# build and publish outputs
+[Bb]in/
+[Oo]bj/
+publish/
+*.pfx
