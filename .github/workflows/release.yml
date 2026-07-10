@@ -1,0 +1,115 @@
+name: Release ContextHub
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '9.0.x'
+
+    - name: Restore dependencies
+      run: dotnet restore
+
+    - name: Publish ContextHub.App
+      run: |
+        dotnet publish src/ContextHub.App/ContextHub.App.csproj `
+          -c Release `
+          -r win-x64 `
+          --self-contained true `
+          -o publish/ContextHub `
+          -p:PublishReadyToRun=false `
+          -p:WindowsAppSDKSelfContained=true
+
+    - name: Publish ContextHub.ElevatedHelper
+      run: |
+        dotnet publish src/ContextHub.ElevatedHelper/ContextHub.ElevatedHelper.csproj `
+          -c Release `
+          -r win-x64 `
+          --self-contained true `
+          -o publish/ContextHub `
+          -p:PublishReadyToRun=false
+
+    - name: Setup Code Signing Certificate (Optional)
+      shell: pwsh
+      env:
+        PFX_BASE64: ${{ secrets.PFX_BASE64 }}
+        PFX_PASSWORD: ${{ secrets.PFX_PASSWORD }}
+      run: |
+        if (-not [string]::IsNullOrEmpty($env:PFX_BASE64) -and -not [string]::IsNullOrEmpty($env:PFX_PASSWORD)) {
+            Write-Host "Decoding PFX certificate..."
+            $bytes = [System.Convert]::FromBase64String($env:PFX_BASE64)
+            [System.IO.File]::WriteAllBytes("ContextHubCert.pfx", $bytes)
+            
+            Write-Host "Importing certificate into LocalMachine stores..."
+            $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2("ContextHubCert.pfx", $env:PFX_PASSWORD, [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::PersistKeySet)
+            
+            $rootStore = New-Object System.Security.Cryptography.X509Certificates.X509Store("Root", "LocalMachine")
+            $rootStore.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+            $rootStore.Add($cert)
+            $rootStore.Close()
+            
+            $pubStore = New-Object System.Security.Cryptography.X509Certificates.X509Store("TrustedPublisher", "LocalMachine")
+            $pubStore.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+            $pubStore.Add($cert)
+            $pubStore.Close()
+            
+            Write-Host "Signing published binaries..."
+            $signScript = Join-Path (Get-Location) "sign-binaries.ps1"
+            & $signScript -TargetDir "publish/ContextHub"
+        } else {
+            Write-Warning "PFX_BASE64 or PFX_PASSWORD secret is missing. Skipping code signing for binaries."
+        }
+
+    - name: Build Inno Setup Installer
+      shell: pwsh
+      run: |
+        $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+        if (-not (Test-Path $iscc)) {
+            Write-Error "Inno Setup compiler (ISCC.exe) not found on the runner."
+        }
+        Write-Host "Compiling installer..."
+        & $iscc installer.iss
+
+    - name: Sign Final Installer (Optional)
+      shell: pwsh
+      env:
+        PFX_BASE64: ${{ secrets.PFX_BASE64 }}
+        PFX_PASSWORD: ${{ secrets.PFX_PASSWORD }}
+      run: |
+        if (-not [string]::IsNullOrEmpty($env:PFX_BASE64) -and -not [string]::IsNullOrEmpty($env:PFX_PASSWORD) -and (Test-Path "ContextHubCert.pfx")) {
+            Write-Host "Locating signtool.exe..."
+            $signtool = Resolve-Path "C:/Program Files (x86)/Windows Kits/10/bin/*/x64/signtool.exe" | Select-Object -ExpandProperty Path -First 1
+            if ($signtool) {
+                Write-Host "Signing installer with $signtool..."
+                & $signtool sign /fd SHA256 /f "ContextHubCert.pfx" /p $env:PFX_PASSWORD "publish/Installer/ContextHubSetup.exe"
+            } else {
+                Write-Warning "signtool.exe not found on the runner. Installer left unsigned."
+            }
+        } else {
+            Write-Warning "Skipping installer signing."
+        }
+
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v2
+      with:
+        files: publish/Installer/ContextHubSetup.exe
+        draft: false
+        prerelease: false
+        generate_release_notes: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -27,7 +27,7 @@ Write-Host "Using SignTool: $signtool" -ForegroundColor Cyan
 
 # 2. Check or Create self-signed code signing certificate
 $pfxPath = Join-Path $PSScriptRoot "ContextHubCert.pfx"
-$password = "contexthub123"
+$password = if ($env:PFX_PASSWORD) { $env:PFX_PASSWORD } else { "contexthub123" }
 $securePassword = ConvertTo-SecureString $password -AsPlainText -Force
 
 if (-not (Test-Path $pfxPath)) {
