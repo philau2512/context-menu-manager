@@ -14,17 +14,20 @@ public sealed class RegistryMenuScanner : IMenuSourceScanner
     private readonly ISystemInfoProvider _system;
     private readonly IClock _clock;
     private readonly IReadOnlyList<ScanRoot> _roots;
+    private readonly IIndirectStringResolver? _indirectStrings;
 
     public RegistryMenuScanner(
         IRegistryGateway registry,
         ISystemInfoProvider system,
         IClock clock,
-        IReadOnlyList<ScanRoot>? roots = null)
+        IReadOnlyList<ScanRoot>? roots = null,
+        IIndirectStringResolver? indirectStrings = null)
     {
         _registry = registry;
         _system = system;
         _clock = clock;
         _roots = roots ?? ScanRoots.Default();
+        _indirectStrings = indirectStrings;
     }
 
     public Task<RegistrySnapshot> ScanAsync(CancellationToken cancellationToken = default)
@@ -83,7 +86,19 @@ public sealed class RegistryMenuScanner : IMenuSourceScanner
         // Display name: prefer MUIVerb, then default value, then the key name.
         var muiVerb = _registry.ReadValue(root.Hive, root.View, verbKey, "MUIVerb");
         var defaultLabel = _registry.ReadValue(root.Hive, root.View, verbKey, string.Empty);
-        var display = FirstNonEmpty(muiVerb, defaultLabel) ?? verb;
+        var rawDisplay = FirstNonEmpty(muiVerb, defaultLabel) ?? verb;
+
+        // Labels are often localized indirect strings like "@shell32.dll,-8506".
+        // Resolve them to real text; fall back to the raw value, then the key name.
+        var display = rawDisplay;
+        if (rawDisplay.StartsWith('@') && _indirectStrings is not null)
+        {
+            var resolved = _indirectStrings.Resolve(rawDisplay);
+            if (!string.IsNullOrWhiteSpace(resolved))
+                display = resolved;
+            else if (rawDisplay == (muiVerb ?? defaultLabel))
+                display = verb; // unresolved indirect string: show the key name instead of "@dll,-id"
+        }
 
         var icon = _registry.ReadValue(root.Hive, root.View, verbKey, "Icon");
         var position = _registry.ReadValue(root.Hive, root.View, verbKey, "Position");

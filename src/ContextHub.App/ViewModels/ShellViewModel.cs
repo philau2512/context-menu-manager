@@ -54,11 +54,11 @@ public sealed class ShellViewModel : ObservableObject
         Categories = new ObservableCollection<CategoryOption>
         {
             new("All", null, null),
+            new("File", MenuTarget.AllFiles, null),
             new("Folder", MenuTarget.Folder, null),
-            new("Background", MenuTarget.DirectoryBackground, null),
+            new("Folder background", MenuTarget.DirectoryBackground, null),
             new("Drive", MenuTarget.Drive, null),
             new("Desktop", MenuTarget.Desktop, null),
-            new("All files", MenuTarget.AllFiles, null),
             new("Shell extensions", null, SourceKind.ComShellExtension)
         };
         _selectedCategory = Categories[0];

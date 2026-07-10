@@ -74,7 +74,8 @@ public partial class App : Microsoft.UI.Xaml.Application
             .Concat(ScanRoots.Default(RegistryViewKind.Registry32))
             .ToList();
 
-        var scanner = new RegistryMenuScanner(registry, system, clock, roots);
+        var indirectStrings = new WindowsIndirectStringResolver();
+        var scanner = new RegistryMenuScanner(registry, system, clock, roots, indirectStrings);
         var shellExtScanner = new ShellExtensionScanner(registry);
         var query = new MenuQueryService();
         var planner = new MutationPlanner(clock);

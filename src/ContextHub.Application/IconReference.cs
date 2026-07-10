@@ -55,6 +55,18 @@ public static class IconReferenceParser
 }
 
 /// <summary>
+/// Resolves Windows indirect/localized display strings of the form
+/// <c>@C:\path\file.dll,-1234</c> into their human-readable text (via
+/// SHLoadIndirectString in the infrastructure layer). Returns null when the value
+/// is not an indirect string or cannot be resolved, so callers fall back to the raw
+/// value or the key name.
+/// </summary>
+public interface IIndirectStringResolver
+{
+    string? Resolve(string? value);
+}
+
+/// <summary>
 /// Extracts a small icon image (as PNG bytes) for a given icon reference or
 /// executable path. Implemented in the infrastructure layer using Windows APIs.
 /// Returns null when no icon can be resolved.

@@ -35,6 +35,15 @@ public sealed class FixedClock : IClock
     public DateTimeOffset UtcNow { get; set; }
 }
 
+/// <summary>Resolves indirect strings from a supplied map; unmapped values return null.</summary>
+public sealed class FakeIndirectStringResolver : IIndirectStringResolver
+{
+    private readonly IReadOnlyDictionary<string, string> _map;
+    public FakeIndirectStringResolver(IReadOnlyDictionary<string, string> map) => _map = map;
+    public string? Resolve(string? value) =>
+        value is not null && _map.TryGetValue(value, out var r) ? r : null;
+}
+
 /// <summary>Test system info.</summary>
 public sealed class FakeSystemInfo : ISystemInfoProvider
 {
