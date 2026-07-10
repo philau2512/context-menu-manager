@@ -18,6 +18,9 @@ public sealed record DiscoveredSource
     public string? IconReference { get; init; }
     public string? Vendor { get; init; }
     public bool IsSeparator { get; init; }
+    public bool SeparatorBefore { get; init; }
+    public bool SeparatorAfter { get; init; }
+    public string? Position { get; init; }
     public ParseConfidence Confidence { get; init; } = ParseConfidence.High;
     public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
 }
@@ -52,6 +55,9 @@ public static class MenuItemNormalizer
             Capabilities = capabilities,
             Vendor = source.Vendor,
             IsSeparator = source.IsSeparator,
+            SeparatorBefore = source.SeparatorBefore,
+            SeparatorAfter = source.SeparatorAfter,
+            Position = source.Position,
             Diagnostics = new MenuDiagnostics
             {
                 Confidence = source.Confidence,

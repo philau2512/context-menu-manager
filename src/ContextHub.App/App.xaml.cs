@@ -20,14 +20,45 @@ public partial class App : Microsoft.UI.Xaml.Application
 
     public App()
     {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            LogStartupError("AppDomain", e.ExceptionObject as Exception);
+        UnhandledException += (_, e) =>
+        {
+            LogStartupError("XamlUnhandled", e.Exception);
+            e.Handled = true;
+        };
+
         InitializeComponent();
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        Shell = ComposeShell(new WinUiDispatcher(Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()));
-        _window = new Window { Title = "ContextHub", Content = new MainPage() };
-        _window.Activate();
+        try
+        {
+            Shell = ComposeShell(new WinUiDispatcher(Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()));
+            _window = new Window { Title = "ContextHub", Content = new MainPage() };
+            _window.Activate();
+        }
+        catch (Exception ex)
+        {
+            LogStartupError("OnLaunched", ex);
+            throw;
+        }
+    }
+
+    /// <summary>Writes startup failures to %LOCALAPPDATA%\ContextHub\startup-error.log for diagnosis.</summary>
+    private static void LogStartupError(string phase, Exception? ex)
+    {
+        try
+        {
+            var dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ContextHub");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(
+                Path.Combine(dir, "startup-error.log"),
+                $"[{DateTimeOffset.Now:o}] {phase}: {ex}\n\n");
+        }
+        catch { /* logging must never mask the original failure */ }
     }
 
     private static ShellViewModel ComposeShell(IUiDispatcher dispatcher)
@@ -53,7 +84,8 @@ public partial class App : Microsoft.UI.Xaml.Application
         var toggle = new ToggleMenuItemUseCase(planner, backup, executor, shell, clock);
 
         Dialogs = new DialogService();
+        var icons = new WindowsIconExtractor();
 
-        return new ShellViewModel(scanner, shellExtScanner, query, toggle, shell, system, Dialogs, dispatcher);
+        return new ShellViewModel(scanner, shellExtScanner, query, toggle, shell, system, Dialogs, dispatcher, icons);
     }
 }

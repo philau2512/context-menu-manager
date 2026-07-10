@@ -23,8 +23,12 @@ public sealed class ShellViewModel : ObservableObject
     private readonly ISystemInfoProvider _system;
     private readonly IDialogService _dialogs;
     private readonly IUiDispatcher _dispatcher;
+    private readonly IIconImageProvider? _icons;
 
     private IReadOnlyList<ContextMenuItem> _allItems = Array.Empty<ContextMenuItem>();
+
+    /// <summary>PNG bytes per item id, extracted once per scan and reused on filtering.</summary>
+    private Dictionary<string, byte[]> _iconCache = new(StringComparer.Ordinal);
 
     public ShellViewModel(
         IMenuSourceScanner scanner,
@@ -34,7 +38,8 @@ public sealed class ShellViewModel : ObservableObject
         IShellRefreshService shell,
         ISystemInfoProvider system,
         IDialogService dialogs,
-        IUiDispatcher? dispatcher = null)
+        IUiDispatcher? dispatcher = null,
+        IIconImageProvider? icons = null)
     {
         _scanner = scanner;
         _shellExtScanner = shellExtScanner;
@@ -44,6 +49,7 @@ public sealed class ShellViewModel : ObservableObject
         _system = system;
         _dialogs = dialogs;
         _dispatcher = dispatcher ?? new ImmediateDispatcher();
+        _icons = icons;
 
         Categories = new ObservableCollection<CategoryOption>
         {
@@ -62,6 +68,7 @@ public sealed class ShellViewModel : ObservableObject
 
         ScanCommand = new RelayCommand(_ => ScanAsync());
         ToggleCommand = new RelayCommand(_ => ToggleSelectedAsync(), _ => SelectedItem?.CanToggle == true);
+        ToggleItemCommand = new RelayCommand(o => ToggleItemAsync(o as MenuItemViewModel));
         RestartExplorerCommand = new RelayCommand(_ => RestartExplorerAsync());
     }
 
@@ -71,6 +78,7 @@ public sealed class ShellViewModel : ObservableObject
 
     public RelayCommand ScanCommand { get; }
     public RelayCommand ToggleCommand { get; }
+    public RelayCommand ToggleItemCommand { get; }
     public RelayCommand RestartExplorerCommand { get; }
 
     private CategoryOption _selectedCategory;
@@ -139,10 +147,30 @@ public sealed class ShellViewModel : ObservableObject
                 return (snap, ext);
             });
 
-            _allItems = snapshot.Items.Concat(extras).ToList();
+            _allItems = MenuDeduplicator.Collapse(snapshot.Items.Concat(extras).ToList());
+
+            // Extract real icons off the UI thread; cache PNG bytes per item id.
+            var iconCache = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            if (_icons is not null)
+            {
+                await Task.Run(() =>
+                {
+                    foreach (var item in _allItems)
+                    {
+                        try
+                        {
+                            var png = _icons.GetIconPng(item.IconReference, item.Command?.Executable);
+                            if (png is not null)
+                                iconCache[item.Id] = png;
+                        }
+                        catch { /* icon is cosmetic; never fail a scan over it */ }
+                    }
+                });
+            }
 
             _dispatcher.Post(() =>
             {
+                _iconCache = iconCache;
                 TotalCount = _allItems.Count;
                 ApplyFilter();
                 var warning = snapshot.IsPartial ? " (partial: some keys were not readable)" : string.Empty;
@@ -173,7 +201,12 @@ public sealed class ShellViewModel : ObservableObject
 
         Items.Clear();
         foreach (var item in filtered)
-            Items.Add(new MenuItemViewModel(item));
+        {
+            var vm = new MenuItemViewModel(item);
+            if (_iconCache.TryGetValue(item.Id, out var png))
+                vm.SetIconPng(png);
+            Items.Add(vm);
+        }
 
         VisibleCount = Items.Count;
 
@@ -186,9 +219,11 @@ public sealed class ShellViewModel : ObservableObject
             SelectedItem = Items.FirstOrDefault(i => i.Id == SelectedItem.Id);
     }
 
-    private async Task ToggleSelectedAsync()
+    private Task ToggleSelectedAsync() => ToggleItemAsync(SelectedItem);
+
+    /// <summary>Toggle a specific item (invoked by clicking a row in the menu preview).</summary>
+    private async Task ToggleItemAsync(MenuItemViewModel? target)
     {
-        var target = SelectedItem;
         if (target is null || !target.CanToggle)
             return;
 

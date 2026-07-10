@@ -5,6 +5,12 @@
     <ProjectReference Include="..\ContextHub.Application\ContextHub.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Icon extraction (ExtractIconEx -> Bitmap -> PNG). Windows-only, which matches
+         this project's TFM. -->
+    <PackageReference Include="System.Drawing.Common" Version="9.0.0" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

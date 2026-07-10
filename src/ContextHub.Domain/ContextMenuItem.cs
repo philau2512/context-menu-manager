@@ -35,4 +35,13 @@ public sealed record ContextMenuItem
 
     /// <summary>True when the entry is a separator rather than an actionable item.</summary>
     public bool IsSeparator { get; init; }
+
+    /// <summary>Explorer draws a divider line above this entry (SeparatorBefore / CommandFlags).</summary>
+    public bool SeparatorBefore { get; init; }
+
+    /// <summary>Explorer draws a divider line below this entry (SeparatorAfter / CommandFlags).</summary>
+    public bool SeparatorAfter { get; init; }
+
+    /// <summary>Explorer pinning: Top, Bottom, or unset (middle). Drives group ordering.</summary>
+    public string? Position { get; init; }
 }

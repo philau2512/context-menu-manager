@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="ContextHub.App.MainPage"
+    x:Name="PageRoot"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:ContextHub.App.ViewModels"
     xmlns:mux="using:Microsoft.UI.Xaml.Controls">
 
-    <Grid x:Name="Root">
+    <Grid x:Name="Root" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -14,7 +15,7 @@
         </Grid.RowDefinitions>
 
         <!-- Command bar -->
-        <Grid Grid.Row="0" Padding="16,12" ColumnSpacing="12"
+        <Grid Grid.Row="0" Padding="20,14" ColumnSpacing="12"
               Background="{ThemeResource LayerFillColorDefaultBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -38,12 +39,12 @@
                     Command="{x:Bind Vm.RestartExplorerCommand}" />
         </Grid>
 
-        <!-- Main content: sidebar | list | details -->
+        <!-- Main content: sidebar | menu card | details -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="200" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="360" />
+                <ColumnDefinition Width="320" />
             </Grid.ColumnDefinitions>
 
             <!-- Sidebar categories -->
@@ -57,86 +58,106 @@
                 </ListView.ItemTemplate>
             </ListView>
 
-            <!-- Entry list -->
-            <Grid Grid.Column="1">
-                <ListView ItemsSource="{x:Bind Vm.Items}"
-                          SelectedItem="{x:Bind Vm.SelectedItem, Mode=TwoWay}"
-                          IncrementalLoadingThreshold="20">
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="vm:MenuItemViewModel">
-                            <Grid Padding="8,6" ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="{x:Bind DisplayName}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{x:Bind SourceKindLabel}" Opacity="0.7" FontSize="12" />
-                                </StackPanel>
-                                <Border Grid.Column="1" Padding="6,2" CornerRadius="4"
-                                        Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
-                                        Visibility="{x:Bind IsUnsupported, Converter={StaticResource BoolToVisibility}}">
-                                    <TextBlock Text="read-only" FontSize="11" />
-                                </Border>
-                                <TextBlock Grid.Column="2" Text="{x:Bind StateLabel}"
-                                           VerticalAlignment="Center" Opacity="0.8" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
+            <!-- Center: a context-menu-styled configuration surface -->
+            <ScrollViewer Grid.Column="1" Padding="24" VerticalScrollBarVisibility="Auto"
+                          HorizontalAlignment="Center">
+                <StackPanel Spacing="10" MaxWidth="480">
+                    <TextBlock Text="Right-click menu" FontSize="13" Opacity="0.7"
+                               HorizontalAlignment="Center" />
 
-                <mux:ProgressRing IsActive="{x:Bind Vm.IsBusy, Mode=OneWay}"
-                                  Width="48" Height="48"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Grid>
+                    <!-- The menu card: mimics the Windows 11 context menu -->
+                    <Border CornerRadius="8" Padding="4"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1">
+                        <Border.Shadow>
+                            <ThemeShadow />
+                        </Border.Shadow>
+                        <ItemsControl ItemsSource="{x:Bind Vm.Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MenuItemViewModel">
+                                  <StackPanel>
+                                    <!-- Group divider, mirroring Explorer's separators -->
+                                    <Rectangle Height="1" Margin="8,4"
+                                               Fill="{ThemeResource CardStrokeColorDefaultBrush}"
+                                               Visibility="{x:Bind SeparatorBefore, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            Background="Transparent" BorderThickness="0"
+                                            Padding="8,6" CornerRadius="4"
+                                            Opacity="{x:Bind RowOpacity}"
+                                            ToolTipService.ToolTip="{x:Bind RowTooltip}"
+                                            Command="{Binding ElementName=PageRoot, Path=Vm.ToggleItemCommand}"
+                                            CommandParameter="{x:Bind}">
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
 
-            <!-- Details + preview -->
+                                            <!-- Real extracted icon, with letter-badge fallback -->
+                                            <Grid Grid.Column="0" Width="24" Height="24" VerticalAlignment="Center">
+                                                <Image Width="20" Height="20"
+                                                       Source="{x:Bind IconImage, Mode=OneWay}"
+                                                       Visibility="{x:Bind HasIcon, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                                <Border CornerRadius="5"
+                                                        Background="{ThemeResource AccentControlElevationBorderBrush}"
+                                                        Visibility="{x:Bind HasNoIcon, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Text="{x:Bind Glyph}" FontSize="12"
+                                                               Foreground="White"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                            </Grid>
+
+                                            <TextBlock Grid.Column="1" Text="{x:Bind CleanDisplayName}"
+                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+
+                                            <!-- Read-only lock for dynamic/unsupported entries -->
+                                            <FontIcon Grid.Column="2" Glyph="{x:Bind LockGlyph}"
+                                                      FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                                      Opacity="0.6" VerticalAlignment="Center"
+                                                      Visibility="{x:Bind IsUnsupported, Converter={StaticResource BoolToVisibility}}" />
+
+                                            <!-- On/Off pill for toggleable entries -->
+                                            <Border Grid.Column="3" CornerRadius="10" Padding="8,2"
+                                                    VerticalAlignment="Center"
+                                                    Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                                                    Visibility="{x:Bind CanToggle, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Text="{x:Bind StatePillText}" FontSize="11" />
+                                            </Border>
+                                        </Grid>
+                                    </Button>
+                                  </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+
+                    <TextBlock HorizontalAlignment="Center" Opacity="0.6" FontSize="11"
+                               TextWrapping="Wrap" TextAlignment="Center"
+                               Text="Click any entry to enable or disable it. Dimmed entries are turned off. A lock means the entry is read-only (dynamic shell extension)." />
+                </StackPanel>
+            </ScrollViewer>
+
+            <mux:ProgressRing IsActive="{x:Bind Vm.IsBusy, Mode=OneWay}"
+                              Grid.Column="1" Width="48" Height="48"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+            <!-- Details panel -->
             <Grid Grid.Column="2" Padding="16" RowSpacing="12"
                   Background="{ThemeResource LayerFillColorAltBrush}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <StackPanel Grid.Row="0" Spacing="8"
-                            Visibility="{x:Bind Vm.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{x:Bind Vm.SelectedItem.DisplayName, Mode=OneWay}"
-                               FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Text="{x:Bind Vm.SelectedItem.LocationLabel, Mode=OneWay}"
-                               Opacity="0.7" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-                    <TextBlock Text="{x:Bind Vm.SelectedItem.CommandLine, Mode=OneWay}"
-                               FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
-                               IsTextSelectionEnabled="True" />
-                    <TextBlock Text="{x:Bind Vm.SelectedItem.CapabilityReason, Mode=OneWay}"
-                               Opacity="0.7" FontSize="12" TextWrapping="Wrap" />
-                    <Button Content="{x:Bind Vm.SelectedItem.ToggleActionLabel, Mode=OneWay}"
-                            Command="{x:Bind Vm.ToggleCommand}"
-                            IsEnabled="{x:Bind Vm.SelectedItem.CanToggle, Mode=OneWay}"
-                            Style="{StaticResource AccentButtonStyle}" />
-                </StackPanel>
-
-                <StackPanel Grid.Row="1" Spacing="4">
-                    <TextBlock Text="Menu preview (simulated)" FontWeight="SemiBold" />
-                    <TextBlock Text="Approximate order of enabled entries. Not a pixel-exact Explorer render."
-                               Opacity="0.6" FontSize="11" TextWrapping="Wrap" />
-                    <Border Background="{ThemeResource LayerFillColorDefaultBrush}"
-                            CornerRadius="6" Padding="6" Margin="0,6,0,0">
-                        <ListView ItemsSource="{x:Bind Vm.Preview}" SelectionMode="None"
-                                  MaxHeight="320">
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="vm:MenuItemViewModel">
-                                    <TextBlock Text="{x:Bind DisplayName}" Padding="6,4" />
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                    </Border>
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Details" FontWeight="SemiBold" Opacity="0.7" />
+                    <TextBlock Text="Hover an entry to see its command, or click to toggle it. Every change is backed up first and can be reverted."
+                               Opacity="0.6" FontSize="12" TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>
         </Grid>
 
         <!-- Status bar -->
-        <Grid Grid.Row="2" Padding="16,8" ColumnSpacing="16"
+        <Grid Grid.Row="2" Padding="20,8" ColumnSpacing="16"
               Background="{ThemeResource LayerFillColorDefaultBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

@@ -86,6 +86,15 @@ public sealed class RegistryMenuScanner : IMenuSourceScanner
         var display = FirstNonEmpty(muiVerb, defaultLabel) ?? verb;
 
         var icon = _registry.ReadValue(root.Hive, root.View, verbKey, "Icon");
+        var position = _registry.ReadValue(root.Hive, root.View, verbKey, "Position");
+
+        // Explorer draws dividers from SeparatorBefore/After values or CommandFlags bits
+        // ECF_SEPARATORBEFORE (0x20) / ECF_SEPARATORAFTER (0x40).
+        var sepBeforeVal = _registry.ReadValue(root.Hive, root.View, verbKey, "SeparatorBefore");
+        var sepAfterVal = _registry.ReadValue(root.Hive, root.View, verbKey, "SeparatorAfter");
+        var commandFlags = ParseCommandFlags(_registry.ReadValue(root.Hive, root.View, verbKey, "CommandFlags"));
+        var separatorBefore = sepBeforeVal is not null || (commandFlags & 0x20) != 0;
+        var separatorAfter = sepAfterVal is not null || (commandFlags & 0x40) != 0;
 
         // Disabled if the reversible LegacyDisable marker is present.
         var disableMarker = _registry.ReadValue(root.Hive, root.View, verbKey, MutationPlanner.DisableMarkerValue);
@@ -139,6 +148,9 @@ public sealed class RegistryMenuScanner : IMenuSourceScanner
             State = state,
             Trust = TrustLevel.Unknown,
             IconReference = icon,
+            SeparatorBefore = separatorBefore,
+            SeparatorAfter = separatorAfter,
+            Position = position,
             Confidence = confidence,
             Warnings = localWarnings
         };
@@ -146,4 +158,22 @@ public sealed class RegistryMenuScanner : IMenuSourceScanner
 
     private static string? FirstNonEmpty(params string?[] values) =>
         values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+
+    /// <summary>Parses a CommandFlags value which may be decimal or 0x-prefixed hex.</summary>
+    private static long ParseCommandFlags(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return 0;
+        raw = raw.Trim();
+        try
+        {
+            if (raw.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+                return Convert.ToInt64(raw[2..], 16);
+            return long.TryParse(raw, out var dec) ? dec : 0;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
 }
