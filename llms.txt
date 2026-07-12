@@ -1,0 +1,25 @@
+# ContextHub - Project Context for LLMs
+
+## Project Overview
+ContextHub is a safe, modern Windows context menu manager built with C# / .NET 9 / WinUI 3 following Clean Architecture and MVVM patterns. It allows users to scan, search, preview, back up, and reversibly enable/disable classic (static registry) context menu entries.
+
+## Core Architecture & Tech Stack
+- **Framework:** .NET 9, WinUI 3 (Windows App SDK)
+- **Target Platform:** Windows 11 x64 (Windows 10 best-effort)
+- **Architecture:** Clean Architecture + MVVM
+- **Primary Language:** C# (94.6%), PowerShell (4.7% for build/signing ops)
+
+## Solution Structure
+- `ContextHub.Domain`: Entities, enums, capability policy, identity hashing. No Windows dependency.
+- `ContextHub.Application`: Use cases, ports, scanning/search, mutation planning, backup, elevation contracts.
+- `ContextHub.Infrastructure`: Windows registry gateway, filesystem backup store, shell refresh, system info.
+- `ContextHub.App`: WinUI 3 desktop UI (dashboard, search, details, simulated preview).
+- `ContextHub.ElevatedHelper`: Separate, admin-only executable for machine-wide (HKLM) writes.
+- `tests/*`: Unit, integration, recovery, and security tests.
+
+## Key Safety Rules (Crucial for AI Code Generation)
+1. **Backup Before Mutation:** Every registry change must capture the exact before-state with an integrity hash. Refuse if backup fails.
+2. **Verify and Rollback:** Re-read and compare the registry value immediately after applying. Roll back on any mismatch.
+3. **Reversible Disable:** Never delete the underlying command. Disable entries by setting the `LegacyDisable` marker; enable by removing it.
+4. **Least Privilege:** The main UI runs non-elevated. HKLM writes must go through `ContextHub.ElevatedHelper` via typed allowlisted operations.
+5. **No Third-Party DLL Loading:** Read COM shell extensions from registry metadata only. Do NOT load third-party DLLs into the process.
